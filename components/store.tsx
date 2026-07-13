@@ -14,15 +14,26 @@ import type { CustomItem, RtnDay, RtnTextField, Todo } from "@/lib/types";
 import { emptyDay } from "@/lib/types";
 import { uid } from "@/lib/utils";
 
+type DaysMap = Record<string, RtnDay>; // date -> 기록
+type ByPerson<T> = Record<string, T>; // person -> ...
+
 type Store = {
   loading: boolean;
   error: string | null;
   toastMsg: string;
-  days: Record<string, RtnDay>; // date -> 기록
-  customItems: CustomItem[]; // 사용자가 추가한 루틴 항목
+
+  // 사람 전환 / 신원
+  viewPerson: string; // 지금 보고 있는 사람 (euna/daye)
+  setViewPerson: (p: string) => void;
+  me: string | null; // 이 기기의 주인 (localStorage)
+  setMe: (p: string) => void;
+  readOnly: boolean; // 남의 대시보드를 볼 때 true
+
+  days: DaysMap; // 현재 보는 사람의 날짜별 기록
+  customItems: CustomItem[]; // 현재 보는 사람이 추가한 항목
   addItem: (label: string, section: string) => Promise<void>;
   removeItem: (id: string) => void;
-  getDay: (date: string) => RtnDay; // 없으면 빈 기록 반환
+  getDay: (date: string) => RtnDay;
   toggleCheck: (date: string, key: string) => void;
   setTime: (date: string, key: string, value: string) => void;
   setNum: (date: string, key: string, value: number) => void;
@@ -45,13 +56,43 @@ export function useRtn() {
   return ctx;
 }
 
+const EMPTY_DAYS: DaysMap = {};
+const EMPTY_ITEMS: CustomItem[] = [];
+
 export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
   const supabase = useMemo(() => createClient(), []);
-  const [days, setDays] = useState<Record<string, RtnDay>>({});
-  const [customItems, setCustomItems] = useState<CustomItem[]>([]);
+  const [daysByPerson, setDaysByPerson] = useState<ByPerson<DaysMap>>({});
+  const [itemsByPerson, setItemsByPerson] = useState<ByPerson<CustomItem[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState("");
+
+  const [viewPerson, setViewPerson] = useState("euna");
+  const [me, setMeState] = useState<string | null>(null);
+
+  // 이 기기의 주인 불러오기
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("rtn_me");
+      if (saved) {
+        setMeState(saved);
+        setViewPerson(saved);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const setMe = useCallback((p: string) => {
+    setMeState(p);
+    setViewPerson(p);
+    try {
+      localStorage.setItem("rtn_me", p);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const readOnly = me != null && me !== viewPerson;
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((m: string) => {
@@ -60,7 +101,7 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = setTimeout(() => setToastMsg(""), 1400);
   }, []);
 
-  // 최근 기록 전부 불러오기 (한 사람용이라 양이 적음)
+  // 두 사람 기록 모두 불러와 person 별로 나눠 담기
   useEffect(() => {
     if (!supabase) {
       setError(
@@ -77,9 +118,10 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
         .order("date", { ascending: false });
       if (!alive) return;
       if (error) setError(error.message);
-      const map: Record<string, RtnDay> = {};
-      for (const r of (data as RtnDay[]) || []) {
-        map[r.date] = {
+      const byP: ByPerson<DaysMap> = {};
+      for (const r of (data as (RtnDay & { person?: string })[]) || []) {
+        const p = r.person || "euna";
+        (byP[p] ||= {})[r.date] = {
           date: r.date,
           checks: r.checks || {},
           times: r.times || {},
@@ -93,23 +135,22 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
           night_note: r.night_note || "",
         };
       }
-      setDays(map);
+      setDaysByPerson(byP);
       setLoading(false);
 
-      // 사용자가 추가한 루틴 항목 (테이블이 아직 없으면 조용히 빈 목록)
+      // 사용자가 추가한 항목 (테이블이 아직 없으면 조용히 빈 목록)
       const itemsRes = await supabase
         .from("rtn_items")
         .select("*")
         .order("created_at", { ascending: true });
       if (!alive) return;
       if (!itemsRes.error && itemsRes.data) {
-        setCustomItems(
-          (itemsRes.data as CustomItem[]).map((r) => ({
-            id: r.id,
-            label: r.label,
-            section: r.section,
-          }))
-        );
+        const byPI: ByPerson<CustomItem[]> = {};
+        for (const r of itemsRes.data as (CustomItem & { person?: string })[]) {
+          const p = r.person || "euna";
+          (byPI[p] ||= []).push({ id: r.id, label: r.label, section: r.section });
+        }
+        setItemsByPerson(byPI);
       }
     })();
     return () => {
@@ -117,45 +158,27 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [supabase]);
 
-  const addItem = useCallback(
-    async (label: string, section: string) => {
-      const text = label.trim();
-      if (!text) return;
-      const row = { id: uid(), label: text, section };
-      setCustomItems((prev) => [...prev, row]);
-      if (!supabase) return;
-      const { error } = await supabase.from("rtn_items").insert(row);
-      if (error) showToast("추가 실패: " + error.message);
-      else showToast("루틴에 추가됐어요");
-    },
-    [supabase, showToast]
+  const days = useMemo(
+    () => daysByPerson[viewPerson] || EMPTY_DAYS,
+    [daysByPerson, viewPerson]
   );
-  const removeItem = useCallback(
-    (id: string) => {
-      setCustomItems((prev) => prev.filter((x) => x.id !== id));
-      if (!supabase) return;
-      supabase
-        .from("rtn_items")
-        .delete()
-        .eq("id", id)
-        .then(({ error }) => error && showToast("삭제 실패: " + error.message));
-    },
-    [supabase, showToast]
+  const customItems = useMemo(
+    () => itemsByPerson[viewPerson] || EMPTY_ITEMS,
+    [itemsByPerson, viewPerson]
   );
-
   const getDay = useCallback(
     (date: string) => days[date] || emptyDay(date),
     [days]
   );
 
-  // 날짜별 디바운스 업서트
+  // person+date 별 디바운스 업서트
   const dbTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const writeDb = useCallback(
-    (row: RtnDay) => {
-      if (!supabase) return; // 미설정 시 로컬에서만 동작
+    (person: string, row: RtnDay) => {
+      if (!supabase) return;
       supabase
         .from("rtn_days")
-        .upsert(row, { onConflict: "date" })
+        .upsert({ ...row, person }, { onConflict: "person,date" })
         .then(({ error }) => {
           if (error) showToast("저장 실패: " + error.message);
           else showToast("저장됨");
@@ -164,29 +187,70 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
     [supabase, showToast]
   );
   const scheduleSave = useCallback(
-    (row: RtnDay, debounce: boolean) => {
+    (person: string, row: RtnDay, debounce: boolean) => {
       if (!debounce) {
-        writeDb(row);
+        writeDb(person, row);
         return;
       }
-      const key = row.date;
+      const key = person + ":" + row.date;
       if (dbTimers.current[key]) clearTimeout(dbTimers.current[key]);
-      dbTimers.current[key] = setTimeout(() => writeDb(row), 600);
+      dbTimers.current[key] = setTimeout(() => writeDb(person, row), 600);
     },
     [writeDb]
   );
 
-  // 공통 변경 헬퍼: 로컬 상태 갱신 후 저장
+  // 공통 변경 헬퍼 — 남의 대시보드(readOnly)에서는 아무것도 안 함
   const mutate = useCallback(
     (date: string, fn: (d: RtnDay) => RtnDay, debounce: boolean) => {
-      setDays((prev) => {
-        const cur = prev[date] || emptyDay(date);
+      if (readOnly) return;
+      const person = viewPerson;
+      setDaysByPerson((prev) => {
+        const pdays = prev[person] || {};
+        const cur = pdays[date] || emptyDay(date);
         const next = fn(cur);
-        scheduleSave(next, debounce);
-        return { ...prev, [date]: next };
+        scheduleSave(person, next, debounce);
+        return { ...prev, [person]: { ...pdays, [date]: next } };
       });
     },
-    [scheduleSave]
+    [scheduleSave, viewPerson, readOnly]
+  );
+
+  const addItem = useCallback(
+    async (label: string, section: string) => {
+      if (readOnly) return;
+      const text = label.trim();
+      if (!text) return;
+      const person = viewPerson;
+      const id = uid();
+      setItemsByPerson((prev) => ({
+        ...prev,
+        [person]: [...(prev[person] || []), { id, label: text, section }],
+      }));
+      if (!supabase) return;
+      const { error } = await supabase
+        .from("rtn_items")
+        .insert({ id, label: text, section, person });
+      if (error) showToast("추가 실패: " + error.message);
+      else showToast("추가됐어요");
+    },
+    [supabase, showToast, viewPerson, readOnly]
+  );
+  const removeItem = useCallback(
+    (id: string) => {
+      if (readOnly) return;
+      const person = viewPerson;
+      setItemsByPerson((prev) => ({
+        ...prev,
+        [person]: (prev[person] || []).filter((x) => x.id !== id),
+      }));
+      if (!supabase) return;
+      supabase
+        .from("rtn_items")
+        .delete()
+        .eq("id", id)
+        .then(({ error }) => error && showToast("삭제 실패: " + error.message));
+    },
+    [supabase, showToast, viewPerson, readOnly]
   );
 
   const toggleCheck = useCallback(
@@ -213,7 +277,6 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
       mutate(date, (d) => ({ ...d, texts: { ...d.texts, [key]: value } }), true),
     [mutate]
   );
-  // 투두: 추가/체크/삭제는 즉시 저장, 텍스트 편집은 디바운스.
   const addTodo = useCallback(
     (date: string, text: string) =>
       mutate(
@@ -252,14 +315,9 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
       mutate(date, (d) => ({ ...d, todos: d.todos.filter((t) => t.id !== id) }), false),
     [mutate]
   );
-  // 오늘의 질문 답변: 추가/삭제는 즉시 저장
   const addAnswer = useCallback(
     (date: string, q: string, a: string) =>
-      mutate(
-        date,
-        (d) => ({ ...d, qa: [...d.qa, { id: uid(), q, a }] }),
-        false
-      ),
+      mutate(date, (d) => ({ ...d, qa: [...d.qa, { id: uid(), q, a }] }), false),
     [mutate]
   );
   const removeAnswer = useCallback(
@@ -267,7 +325,6 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
       mutate(date, (d) => ({ ...d, qa: d.qa.filter((x) => x.id !== id) }), false),
     [mutate]
   );
-  // 기분/몸 컨디션: 같은 값 다시 누르면 선택 해제. 클릭이라 즉시 저장.
   const setChoice = useCallback(
     (date: string, field: "mood" | "body", value: string) =>
       mutate(
@@ -287,6 +344,11 @@ export function RtnStoreProvider({ children }: { children: React.ReactNode }) {
     loading,
     error,
     toastMsg,
+    viewPerson,
+    setViewPerson,
+    me,
+    setMe,
+    readOnly,
     days,
     customItems,
     addItem,

@@ -3,6 +3,29 @@
 
 export const RTN_PERSON = "김은아";
 
+// 대시보드를 함께 쓰는 사람들
+export const PERSONS: { id: string; label: string; emoji: string }[] = [
+  { id: "euna", label: "은아", emoji: "🌿" },
+  { id: "daye", label: "다예", emoji: "🩹" },
+];
+
+// 다예 재활 목표일 (전방십자인대 재활, ~10월)
+export const DAYE_REHAB_TARGET = "2026-10-31";
+
+// 추천 ACL(전방십자인대) 재활 운동 — 시작용 예시.
+// ⚠️ 실제 운동 종류·강도·시기는 담당 의사/물리치료사 지시가 우선입니다.
+export const DAYE_REHAB_SUGGESTIONS: string[] = [
+  "발목 펌프 (발끝 당겼다 펴기)",
+  "대퇴사두근 힘주기 (무릎 뒤로 힘주기)",
+  "무릎 완전히 펴기 (신전 스트레칭)",
+  "무릎 굽히기 (힐 슬라이드)",
+  "다리 곧게 들어 올리기 (SLR)",
+  "종아리·햄스트링 스트레칭",
+  "미니 스쿼트 / 벽 스쿼트",
+  "한 발 서기 (균형 잡기)",
+  "실내 자전거 / 걷기 연습",
+];
+
 // 체크 항목. minutes/menu 가 붙으면 체크 시 보조 입력이 나타납니다.
 //  - minutes:true → nums[key + "_min"] 에 분 저장
 //  - menu:true    → texts[key + "_menu"] 에 메뉴 저장
