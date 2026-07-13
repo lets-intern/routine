@@ -12,6 +12,11 @@ export const PERSONS: { id: string; label: string; emoji: string }[] = [
 // 다예 재활 목표일 (전방십자인대 재활, ~10월)
 export const DAYE_REHAB_TARGET = "2026-10-31";
 
+// 다예 매일 케어 체크 (재활 운동과 별개로 챙길 것) — 내장 항목
+export const DAYE_CARE: { key: string; label: string }[] = [
+  { key: "care_ointment", label: "흉터 연고 바르기" },
+];
+
 // 추천 ACL(전방십자인대) 재활 운동 — 시작용 예시.
 // ⚠️ 실제 운동 종류·강도·시기는 담당 의사/물리치료사 지시가 우선입니다.
 export const DAYE_REHAB_SUGGESTIONS: string[] = [

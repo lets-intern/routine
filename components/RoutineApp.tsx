@@ -6,6 +6,7 @@ import {
   ALL_CHECK_KEYS,
   BODYS,
   CHECK_SECTIONS,
+  DAYE_CARE,
   DAYE_REHAB_SUGGESTIONS,
   DAYE_REHAB_TARGET,
   MOODS,
@@ -999,24 +1000,29 @@ function DayeDashboard() {
   const day = getDay(date);
 
   const items = customItems;
-  const total = items.length;
-  const done = items.filter((i) => day.checks[i.id]).length;
+  const careKeys = DAYE_CARE.map((c) => c.key);
+  const doneOf = (rec: RtnDay | undefined) =>
+    rec
+      ? items.filter((i) => rec.checks[i.id]).length +
+        careKeys.filter((k) => rec.checks[k]).length
+      : 0;
+  const total = items.length + careKeys.length;
+  const done = doneOf(day);
   const pct = total ? Math.round((done / total) * 100) : 0;
   const dday = daysBetween(today, DAYE_REHAB_TARGET);
 
-  // 재활 N일째 (오늘부터 거슬러 운동 1개라도 한 날 연속)
+  // 재활 N일째 (오늘부터 거슬러 하나라도 체크한 날 연속)
   let streak = 0;
   for (let k = 0; ; k++) {
     const rec = days[ymd(addDays(new Date(today + "T00:00"), -k))];
-    if (rec && items.some((i) => rec.checks[i.id])) streak++;
+    if (rec && doneOf(rec) > 0) streak++;
     else break;
   }
 
   const recent = [];
   for (let i = 13; i >= 0; i--) {
     const d = ymd(addDays(new Date(today + "T00:00"), -i));
-    const rec = days[d];
-    const dn = rec ? items.filter((i2) => rec.checks[i2.id]).length : 0;
+    const dn = doneOf(days[d]);
     recent.push({ date: d, pct: total ? Math.round((dn / total) * 100) : 0 });
   }
 
@@ -1070,7 +1076,7 @@ function DayeDashboard() {
         <h2 className="rtn-section-title">
           <span>💪</span>오늘의 재활 운동
         </h2>
-        {total === 0 ? (
+        {items.length === 0 ? (
           <div className="rtn-suggest">
             <p className="rtn-suggest-lead">추천 재활 운동으로 시작해볼까요?</p>
             <ul className="rtn-suggest-list">
@@ -1137,6 +1143,50 @@ function DayeDashboard() {
           </>
         )}
       </section>
+
+      <section className="rtn-card rtn-section">
+        <h2 className="rtn-section-title">
+          <span>🩹</span>오늘 케어
+        </h2>
+        <div className="rtn-items">
+          {DAYE_CARE.map((c) => {
+            const on = !!day.checks[c.key];
+            return (
+              <button
+                key={c.key}
+                className={`rtn-check${on ? " on" : ""}`}
+                onClick={() => toggleCheck(date, c.key)}
+              >
+                <span className="rtn-box">{on ? "✓" : ""}</span>
+                <span className="rtn-check-label">{c.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rtn-card rtn-section">
+        <h2 className="rtn-section-title">
+          <span>⚖️</span>오늘 몸무게
+        </h2>
+        <label className="rtn-field">
+          <span className="rtn-field-label">몸무게</span>
+          <span className="rtn-numfield">
+            <input
+              type="number"
+              min={0}
+              step="0.1"
+              inputMode="decimal"
+              placeholder="0"
+              value={day.nums.weight ? String(day.nums.weight) : ""}
+              onChange={(e) => setNum(date, "weight", Number(e.target.value) || 0)}
+            />
+            <i>kg</i>
+          </span>
+        </label>
+      </section>
+
+      <WeightChart days={days} />
 
       <section className="rtn-card rtn-section">
         <h2 className="rtn-section-title">
