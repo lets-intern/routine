@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { RtnStoreProvider, useRtn } from "./store";
 import {
   ALL_CHECK_KEYS,
@@ -10,7 +10,6 @@ import {
   DAYE_REHAB_SUGGESTIONS,
   DAYE_REHAB_TARGET,
   MOODS,
-  PERSONS,
   QUESTIONS,
   STEPS,
   type Choice,
@@ -991,7 +990,6 @@ function DayeDashboard() {
     toggleCheck,
     setNum,
     setField,
-    readOnly,
   } = useRtn();
   const today = ymd(new Date());
   const [date, setDate] = useState(today);
@@ -1035,7 +1033,7 @@ function DayeDashboard() {
   const startWithSuggestions = () =>
     DAYE_REHAB_SUGGESTIONS.forEach((s) => addItem(s, "rehab"));
 
-  const pain = day.nums.pain || 0;
+  const period = !!day.checks["period_start"];
 
   return (
     <div className="rtn-daye">
@@ -1074,7 +1072,7 @@ function DayeDashboard() {
 
       <section className="rtn-card rtn-section">
         <h2 className="rtn-section-title">
-          <span>💪</span>오늘의 재활 운동
+          <span>💪</span>오늘 운동
         </h2>
         {items.length === 0 ? (
           <div className="rtn-suggest">
@@ -1084,11 +1082,9 @@ function DayeDashboard() {
                 <li key={s}>{s}</li>
               ))}
             </ul>
-            {!readOnly && (
-              <button className="rtn-mng-add" onClick={startWithSuggestions}>
-                이 운동들로 시작하기
-              </button>
-            )}
+            <button className="rtn-mng-add" onClick={startWithSuggestions}>
+              이 운동들로 시작하기
+            </button>
             <p className="rtn-suggest-note">
               ⚠️ 실제 운동·강도·시기는 담당 의사·물리치료사 지시를 우선하세요. 추가한 뒤
               자유롭게 수정·삭제할 수 있어요.
@@ -1108,7 +1104,7 @@ function DayeDashboard() {
                       <span className="rtn-box">{on ? "✓" : ""}</span>
                       <span className="rtn-check-label">{it.label}</span>
                     </button>
-                    {manage && !readOnly && (
+                    {manage && (
                       <button
                         className="rtn-mng-del"
                         onClick={() => removeItem(it.id)}
@@ -1121,25 +1117,23 @@ function DayeDashboard() {
                 );
               })}
             </div>
-            {!readOnly && (
-              <div className="rtn-daye-add">
-                <div className="rtn-todo-add">
-                  <input
-                    value={draft}
-                    placeholder="운동 추가 (예: 스텝업)"
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addExercise()}
-                  />
-                  <button onClick={addExercise}>추가</button>
-                </div>
-                <button
-                  className="rtn-daye-managebtn"
-                  onClick={() => setManage((m) => !m)}
-                >
-                  {manage ? "완료" : "운동 삭제/정리"}
-                </button>
+            <div className="rtn-daye-add">
+              <div className="rtn-todo-add">
+                <input
+                  value={draft}
+                  placeholder="운동 추가 (예: 스텝업)"
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && addExercise()}
+                />
+                <button onClick={addExercise}>추가</button>
               </div>
-            )}
+              <button
+                className="rtn-daye-managebtn"
+                onClick={() => setManage((m) => !m)}
+              >
+                {manage ? "완료" : "운동 삭제/정리"}
+              </button>
+            </div>
           </>
         )}
       </section>
@@ -1190,26 +1184,32 @@ function DayeDashboard() {
 
       <section className="rtn-card rtn-section">
         <h2 className="rtn-section-title">
-          <span>🌡️</span>오늘 통증 · 메모
+          <span>🧠</span>오늘 심리건강
         </h2>
-        <div className="rtn-pain">
-          <span className="rtn-pain-label">통증 정도</span>
-          <div className="rtn-pain-scale">
-            {Array.from({ length: 11 }, (_, n) => (
-              <button
-                key={n}
-                className={`rtn-pain-dot${pain === n ? " on" : ""}`}
-                onClick={() => setNum(date, "pain", n)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          <i className="rtn-pain-hint">0 없음 · 10 심함</i>
-        </div>
+        <p className="rtn-mng-label">오늘 마음은 어때요?</p>
+        <ChoiceRow options={MOODS} field="mood" date={date} big />
+      </section>
+
+      <section className="rtn-card rtn-section">
+        <h2 className="rtn-section-title">
+          <span>🩸</span>생리
+        </h2>
+        <button
+          className={`rtn-period${period ? " on" : ""}`}
+          onClick={() => toggleCheck(date, "period_start")}
+        >
+          <span className="rtn-box">{period ? "✓" : ""}</span>
+          오늘 생리 시작
+        </button>
+      </section>
+
+      <section className="rtn-card rtn-section">
+        <h2 className="rtn-section-title">
+          <span>📝</span>짧은 일기
+        </h2>
         <textarea
           className="rtn-note"
-          placeholder="오늘 재활은 어땠나요? 몸 상태·특이사항 등"
+          placeholder="오늘 하루를 짧게 남겨보세요"
           value={day.night_note}
           onChange={(e) => setField(date, "night_note", e.target.value)}
         />
@@ -1243,67 +1243,29 @@ function DayeDashboard() {
 
 /* ───────────────────────── 신원 선택 ───────────────────────── */
 
-function IdentityPicker() {
-  const { setMe } = useRtn();
-  return (
-    <div className="rtn-identity">
-      <div className="rtn-identity-emoji">👋</div>
-      <h2>안녕하세요!</h2>
-      <p>이 대시보드를 지금 보는 사람은 누구인가요?</p>
-      <div className="rtn-identity-btns">
-        {PERSONS.map((p) => (
-          <button key={p.id} onClick={() => setMe(p.id)}>
-            <span>{p.emoji}</span>
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <span className="rtn-identity-note">
-        내 기록만 수정할 수 있고, 상대 기록은 볼 수 있어요.
-      </span>
-    </div>
-  );
-}
-
 /* ───────────────────────── 앱 셸 ───────────────────────── */
 
-function AppInner({ photos }: { photos: string[] }) {
-  const { loading, error, toastMsg, viewPerson, setViewPerson, me, setMe, readOnly } =
-    useRtn();
+function AppInner({ person, photos }: { person: string; photos: string[] }) {
+  const { loading, error, toastMsg } = useRtn();
   const [date, setDate] = useState<string | null>(null);
   const [mode, setMode] = useState<"flow" | "overview">("flow");
   const [home, setHome] = useState<
     "calendar" | "archive" | "photos" | "manage"
   >("calendar");
 
-  // 사람을 바꾸면 은아 대시보드는 첫 화면으로
-  useEffect(() => {
-    setDate(null);
-    setHome("calendar");
-  }, [viewPerson]);
-
   const openDay = (d: string) => {
     setMode("flow");
     setDate(d);
   };
-
-  const meName = PERSONS.find((p) => p.id === me)?.label;
+  const isDaye = person === "daye";
 
   return (
     <div className="rtn-wrap">
       <header className="rtn-top">
-        <div className="rtn-persons">
-          {PERSONS.map((p) => (
-            <button
-              key={p.id}
-              className={`rtn-person${viewPerson === p.id ? " on" : ""}`}
-              onClick={() => setViewPerson(p.id)}
-            >
-              {p.emoji} {p.label}
-              {me === p.id && <em className="rtn-person-me">나</em>}
-            </button>
-          ))}
-        </div>
+        <a className="rtn-brand" href="/">
+          <span className="rtn-mark">{isDaye ? "🩹" : "🌿"}</span>
+          <b>{isDaye ? "다예 기록" : "은아 루틴"}</b>
+        </a>
         <div className={`rtn-sync${loading ? "" : " live"}`}>
           <span className="rtn-dot" />
           {loading ? "연결 중" : error ? "오류" : "저장됨"}
@@ -1315,63 +1277,41 @@ function AppInner({ photos }: { photos: string[] }) {
           <div className="rtn-card rtn-error">
             <b>기록을 불러오지 못했어요.</b>
             <div>
-              Supabase 테이블이 아직 없을 수 있어요. <code>supabase/schema.sql</code> 을
-              실행한 뒤 새로고침하세요. ({error})
+              Supabase 테이블/컬럼이 준비되지 않았을 수 있어요.{" "}
+              <code>supabase/schema.sql</code> 을 실행한 뒤 새로고침하세요. ({error})
             </div>
           </div>
         )}
 
-        {me === null ? (
-          <IdentityPicker />
+        {isDaye ? (
+          <DayeDashboard />
+        ) : date !== null ? (
+          mode === "flow" ? (
+            <DayFlow
+              date={date}
+              onBack={() => setDate(null)}
+              onOverview={() => setMode("overview")}
+            />
+          ) : (
+            <DayOverview
+              date={date}
+              onBack={() => setDate(null)}
+              onFlow={() => setMode("flow")}
+            />
+          )
+        ) : home === "archive" ? (
+          <Archive onBack={() => setHome("calendar")} onPick={openDay} />
+        ) : home === "photos" ? (
+          <Photos onBack={() => setHome("calendar")} photos={photos} />
+        ) : home === "manage" ? (
+          <Manage onBack={() => setHome("calendar")} />
         ) : (
-          <>
-            {readOnly && (
-              <div className="rtn-readonly">
-                👀 {PERSONS.find((p) => p.id === viewPerson)?.label}님 기록을 보는
-                중이에요 (보기 전용)
-              </div>
-            )}
-
-            {viewPerson === "daye" ? (
-              <DayeDashboard />
-            ) : date !== null ? (
-              mode === "flow" ? (
-                <DayFlow
-                  date={date}
-                  onBack={() => setDate(null)}
-                  onOverview={() => setMode("overview")}
-                />
-              ) : (
-                <DayOverview
-                  date={date}
-                  onBack={() => setDate(null)}
-                  onFlow={() => setMode("flow")}
-                />
-              )
-            ) : home === "archive" ? (
-              <Archive onBack={() => setHome("calendar")} onPick={openDay} />
-            ) : home === "photos" ? (
-              <Photos onBack={() => setHome("calendar")} photos={photos} />
-            ) : home === "manage" ? (
-              <Manage onBack={() => setHome("calendar")} />
-            ) : (
-              <Calendar
-                onPick={openDay}
-                onArchive={() => setHome("archive")}
-                onPhotos={() => setHome("photos")}
-                onManage={() => setHome("manage")}
-              />
-            )}
-
-            {meName && (
-              <button
-                className="rtn-me-switch"
-                onClick={() => setMe(me === "euna" ? "daye" : "euna")}
-              >
-                나: {meName} · 바꾸기
-              </button>
-            )}
-          </>
+          <Calendar
+            onPick={openDay}
+            onArchive={() => setHome("archive")}
+            onPhotos={() => setHome("photos")}
+            onManage={() => setHome("manage")}
+          />
         )}
       </main>
 
@@ -1382,10 +1322,16 @@ function AppInner({ photos }: { photos: string[] }) {
   );
 }
 
-export default function RoutineApp({ photos = [] }: { photos?: string[] }) {
+export default function RoutineApp({
+  person,
+  photos = [],
+}: {
+  person: string;
+  photos?: string[];
+}) {
   return (
-    <RtnStoreProvider>
-      <AppInner photos={photos} />
+    <RtnStoreProvider person={person}>
+      <AppInner person={person} photos={photos} />
     </RtnStoreProvider>
   );
 }
