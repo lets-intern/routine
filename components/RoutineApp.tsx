@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RtnStoreProvider, useRtn } from "./store";
 import {
   ALL_CHECK_KEYS,
@@ -1247,16 +1248,26 @@ function DayeDashboard() {
 
 function AppInner({ person, photos }: { person: string; photos: string[] }) {
   const { loading, error, toastMsg } = useRtn();
-  const [date, setDate] = useState<string | null>(null);
-  const [mode, setMode] = useState<"flow" | "overview">("flow");
-  const [home, setHome] = useState<
-    "calendar" | "archive" | "photos" | "manage"
-  >("calendar");
+  const router = useRouter();
+  const sp = useSearchParams();
+  const base = `/${person}`;
 
-  const openDay = (d: string) => {
-    setMode("flow");
-    setDate(d);
-  };
+  // 화면 상태를 URL로 (뒤로가기·북마크 가능)
+  const date = sp.get("d");
+  const mode: "flow" | "overview" =
+    sp.get("mode") === "overview" ? "overview" : "flow";
+  const home = (sp.get("view") || "calendar") as
+    | "calendar"
+    | "archive"
+    | "photos"
+    | "manage";
+
+  const setDate = (d: string | null) => router.push(d ? `${base}?d=${d}` : base);
+  const setMode = (m: "flow" | "overview") =>
+    router.push(`${base}?d=${date}${m === "overview" ? "&mode=overview" : ""}`);
+  const setHome = (h: "calendar" | "archive" | "photos" | "manage") =>
+    router.push(h === "calendar" ? base : `${base}?view=${h}`);
+  const openDay = (d: string) => router.push(`${base}?d=${d}`);
   const isDaye = person === "daye";
 
   return (

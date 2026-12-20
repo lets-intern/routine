@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import TripApp from "@/components/TripApp";
 
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <TripApp />;
+  return (
+    <Suspense fallback={null}>
+      <TripApp />
+    </Suspense>
+  );
 }

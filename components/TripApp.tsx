@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { uid } from "@/lib/utils";
 import {
@@ -23,7 +24,11 @@ export default function TripApp() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState("");
-  const [sel, setSel] = useState<string | null>(null);
+  const router = useRouter();
+  const sp = useSearchParams();
+  const sel = sp.get("t");
+  const setSel = (id: string | null) =>
+    router.push(id ? `/trip?t=${id}` : "/trip");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({
     title: "",
@@ -119,17 +124,15 @@ export default function TripApp() {
     if (error) showToast("추가 실패: " + error.message);
   };
   const toggleItem = async (id: string) => {
-    let nv = false;
-    setItems((p) =>
-      p.map((i) => {
-        if (i.id === id) {
-          nv = !i.done;
-          return { ...i, done: nv };
-        }
-        return i;
-      })
-    );
-    await supabase!.from("trip_items").update({ done: nv }).eq("id", id);
+    const cur = items.find((i) => i.id === id);
+    if (!cur) return;
+    const nv = !cur.done;
+    setItems((p) => p.map((i) => (i.id === id ? { ...i, done: nv } : i)));
+    const { error } = await supabase!
+      .from("trip_items")
+      .update({ done: nv })
+      .eq("id", id);
+    if (error) showToast("저장 실패: " + error.message);
   };
   const removeItem = async (id: string) => {
     setItems((p) => p.filter((i) => i.id !== id));

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import RoutineApp from "@/components/RoutineApp";
 import { PHOTOS } from "@/lib/photos";
@@ -10,5 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <RoutineApp person="euna" photos={PHOTOS} />;
+  return (
+    <Suspense fallback={null}>
+      <RoutineApp person="euna" photos={PHOTOS} />
+    </Suspense>
+  );
 }
