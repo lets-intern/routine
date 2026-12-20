@@ -309,6 +309,40 @@ export default function TripApp() {
             <p className="rtn-trip-lead">은아가 앞으로 가고 싶은 여행들 ✈️</p>
 
             {(() => {
+              const years = [...new Set(trips.map((t) => t.when_label).filter(Boolean))].sort(
+                (a, b) => (parseInt(a) || 0) - (parseInt(b) || 0)
+              );
+              if (years.length === 0) return null;
+              const cell = (t?: Trip) =>
+                t ? (
+                  <button className="rtn-sum-cell" onClick={() => setSel(t.id)}>
+                    {t.emoji} {t.title}
+                  </button>
+                ) : (
+                  <span className="rtn-sum-dash">–</span>
+                );
+              return (
+                <section className="rtn-card rtn-sum">
+                  <h3 className="rtn-sum-title">📋 한눈에 보기</h3>
+                  <div className="rtn-sum-table">
+                    <div className="rtn-sum-row rtn-sum-head">
+                      <span>연도</span>
+                      <span>✈️ 장거리</span>
+                      <span>🧳 단거리</span>
+                    </div>
+                    {years.map((y) => (
+                      <div key={y} className="rtn-sum-row">
+                        <span className="rtn-sum-year">{y}</span>
+                        {cell(trips.find((t) => t.when_label === y && t.category === "장거리"))}
+                        {cell(trips.find((t) => t.when_label === y && t.category === "단거리"))}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {(() => {
               const cats = [
                 { id: "장거리", label: "✈️ 장거리 여행" },
                 { id: "단거리", label: "🧳 단거리 여행" },

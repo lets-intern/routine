@@ -1173,3 +1173,39 @@ textarea {
 .rtn-trip-note { font-size: 12px; color: var(--ink-3); line-height: 1.5; }
 .rtn-trip-item { align-items: flex-start; }
 .rtn-trip-item .rtn-box, .rtn-trip-item .rtn-trip-dot { margin-top: 1px; }
+
+/* ───── /trip 한눈에 보기 요약표 ───── */
+.rtn-sum { margin-bottom: 18px; padding: 14px; }
+.rtn-sum-title { font-size: 14px; font-weight: 800; margin: 0 0 12px; }
+.rtn-sum-table { display: flex; flex-direction: column; }
+.rtn-sum-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 1fr;
+  gap: 6px;
+  align-items: start;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-2);
+}
+.rtn-sum-row.rtn-sum-head {
+  border-top: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3);
+  padding-bottom: 4px;
+}
+.rtn-sum-year { font-size: 11.5px; font-weight: 700; color: var(--ink-2); line-height: 1.3; }
+.rtn-sum-cell {
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  margin: -2px 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 7px;
+  word-break: keep-all;
+}
+.rtn-sum-cell:hover { background: var(--accent-soft); color: var(--accent); }
+.rtn-sum-dash { font-size: 12.5px; color: var(--ink-3); padding: 2px 4px; }
