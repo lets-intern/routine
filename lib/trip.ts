@@ -8,6 +8,7 @@ export type Trip = {
   with_who: string;
   emoji: string;
   status: string;
+  category: string; // 장거리 / 단거리 / ''
   sort: number;
 };
 
@@ -17,7 +18,9 @@ export type TripItem = {
   id: string;
   trip_id: string;
   kind: TripItemKind;
+  grp: string; // 섹션/단계 묶음
   text: string;
+  note: string; // 세부 메모
   done: boolean;
   sort: number;
 };

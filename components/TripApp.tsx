@@ -25,7 +25,13 @@ export default function TripApp() {
   const [toast, setToast] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ title: "", subtitle: "", when_label: "", with_who: "" });
+  const [form, setForm] = useState({
+    title: "",
+    subtitle: "",
+    when_label: "",
+    with_who: "",
+    category: "장거리",
+  });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const showToast = (m: string) => {
@@ -67,10 +73,11 @@ export default function TripApp() {
       with_who: preset?.with_who ?? form.with_who.trim(),
       emoji: preset?.emoji ?? "✈️",
       status: preset?.status ?? "가고 싶어",
-      sort: trips.length,
+      category: preset?.category ?? form.category,
+      sort: trips.length ? Math.max(...trips.map((t) => t.sort)) + 1 : 1,
     };
     setTrips((p) => [...p, row]);
-    setForm({ title: "", subtitle: "", when_label: "", with_who: "" });
+    setForm({ title: "", subtitle: "", when_label: "", with_who: "", category: "장거리" });
     setAdding(false);
     const { error } = await supabase!.from("trips").insert(row);
     if (error) showToast("추가 실패: " + error.message);
@@ -96,9 +103,12 @@ export default function TripApp() {
       id: uid(),
       trip_id: tripId,
       kind,
+      grp: "",
       text,
+      note: "",
       done: false,
-      sort: items.filter((i) => i.trip_id === tripId && i.kind === kind).length,
+      sort:
+        1000 + items.filter((i) => i.trip_id === tripId && i.kind === kind).length,
     };
     setItems((p) => [...p, row]);
     setDrafts((d) => ({ ...d, [key]: "" }));
@@ -124,6 +134,46 @@ export default function TripApp() {
   };
 
   const trip = trips.find((t) => t.id === sel) || null;
+
+  const renderCard = (t: Trip) => {
+    const todos = items.filter((i) => i.trip_id === t.id && i.kind === "todo");
+    const todoDone = todos.filter((i) => i.done).length;
+    return (
+      <section
+        key={t.id}
+        className="rtn-card rtn-trip-card"
+        onClick={() => setSel(t.id)}
+      >
+        <div className="rtn-trip-card-emoji">{t.emoji}</div>
+        <div className="rtn-trip-card-body">
+          <div className="rtn-trip-card-top">
+            <b>{t.title}</b>
+            <span className="rtn-trip-status">{t.status}</span>
+          </div>
+          {t.subtitle && <p>{t.subtitle}</p>}
+          <div className="rtn-trip-meta">
+            {t.when_label && <span>🗓️ {t.when_label}</span>}
+            {t.with_who && <span>🧑‍🤝‍🧑 {t.with_who}</span>}
+            {todos.length > 0 && (
+              <span>
+                ✅ {todoDone}/{todos.length}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          className="rtn-mng-del"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (confirm(`'${t.title}' 여행을 삭제할까요?`)) removeTrip(t.id);
+          }}
+          aria-label="삭제"
+        >
+          ✕
+        </button>
+      </section>
+    );
+  };
 
   return (
     <div className="rtn-wrap">
@@ -192,35 +242,54 @@ export default function TripApp() {
                   {list.length === 0 && (
                     <p className="rtn-trip-empty">아직 없어요. 아래에서 추가해보세요.</p>
                   )}
-                  <ul className="rtn-trip-items">
-                    {list.map((i) => (
-                      <li
-                        key={i.id}
-                        className={`rtn-trip-item${i.kind === "todo" && i.done ? " done" : ""}`}
-                      >
-                        {i.kind === "todo" ? (
-                          <button
-                            className={`rtn-box${i.done ? " on" : ""}`}
-                            onClick={() => toggleItem(i.id)}
-                          >
-                            {i.done ? "✓" : ""}
-                          </button>
-                        ) : (
-                          <span className="rtn-trip-dot">
-                            {i.kind === "memory" ? "📸" : "•"}
-                          </span>
-                        )}
-                        <span className="rtn-trip-text">{i.text}</span>
-                        <button
-                          className="rtn-mng-del"
-                          onClick={() => removeItem(i.id)}
-                          aria-label="삭제"
-                        >
-                          ✕
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  {(() => {
+                    const groups: { grp: string; rows: TripItem[] }[] = [];
+                    for (const i of list) {
+                      let g = groups.find((x) => x.grp === i.grp);
+                      if (!g) {
+                        g = { grp: i.grp, rows: [] };
+                        groups.push(g);
+                      }
+                      g.rows.push(i);
+                    }
+                    return groups.map((g) => (
+                      <div key={g.grp || "_"} className="rtn-trip-group">
+                        {g.grp && <div className="rtn-trip-grouptitle">{g.grp}</div>}
+                        <ul className="rtn-trip-items">
+                          {g.rows.map((i) => (
+                            <li
+                              key={i.id}
+                              className={`rtn-trip-item${i.kind === "todo" && i.done ? " done" : ""}`}
+                            >
+                              {i.kind === "todo" ? (
+                                <button
+                                  className={`rtn-box${i.done ? " on" : ""}`}
+                                  onClick={() => toggleItem(i.id)}
+                                >
+                                  {i.done ? "✓" : ""}
+                                </button>
+                              ) : (
+                                <span className="rtn-trip-dot">
+                                  {i.kind === "memory" ? "📸" : "•"}
+                                </span>
+                              )}
+                              <span className="rtn-trip-textwrap">
+                                <span className="rtn-trip-text">{i.text}</span>
+                                {i.note && <span className="rtn-trip-note">{i.note}</span>}
+                              </span>
+                              <button
+                                className="rtn-mng-del"
+                                onClick={() => removeItem(i.id)}
+                                aria-label="삭제"
+                              >
+                                ✕
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ));
+                  })()}
                   <div className="rtn-todo-add">
                     <input
                       value={drafts[key] || ""}
@@ -239,45 +308,30 @@ export default function TripApp() {
           <div className="rtn-trip-list">
             <p className="rtn-trip-lead">은아가 앞으로 가고 싶은 여행들 ✈️</p>
 
-            {trips.map((t) => {
-              const todos = items.filter((i) => i.trip_id === t.id && i.kind === "todo");
-              const todoDone = todos.filter((i) => i.done).length;
-              return (
-                <section
-                  key={t.id}
-                  className="rtn-card rtn-trip-card"
-                  onClick={() => setSel(t.id)}
-                >
-                  <div className="rtn-trip-card-emoji">{t.emoji}</div>
-                  <div className="rtn-trip-card-body">
-                    <div className="rtn-trip-card-top">
-                      <b>{t.title}</b>
-                      <span className="rtn-trip-status">{t.status}</span>
-                    </div>
-                    {t.subtitle && <p>{t.subtitle}</p>}
-                    <div className="rtn-trip-meta">
-                      {t.when_label && <span>🗓️ {t.when_label}</span>}
-                      {t.with_who && <span>🧑‍🤝‍🧑 {t.with_who}</span>}
-                      {todos.length > 0 && (
-                        <span>
-                          ✅ {todoDone}/{todos.length}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    className="rtn-mng-del"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm(`'${t.title}' 여행을 삭제할까요?`)) removeTrip(t.id);
-                    }}
-                    aria-label="삭제"
-                  >
-                    ✕
-                  </button>
-                </section>
+            {(() => {
+              const cats = [
+                { id: "장거리", label: "✈️ 장거리 여행" },
+                { id: "단거리", label: "🧳 단거리 여행" },
+              ];
+              const others = trips.filter(
+                (t) => !cats.some((c) => c.id === t.category)
               );
-            })}
+              return (
+                <>
+                  {cats
+                    .filter((c) => trips.some((t) => t.category === c.id))
+                    .map((c) => (
+                      <div key={c.id} className="rtn-trip-catgroup">
+                        <h3 className="rtn-trip-cathead">{c.label}</h3>
+                        {trips.filter((t) => t.category === c.id).map(renderCard)}
+                      </div>
+                    ))}
+                  {others.length > 0 && (
+                    <div className="rtn-trip-catgroup">{others.map(renderCard)}</div>
+                  )}
+                </>
+              );
+            })()}
 
             {!loading && trips.length === 0 && (
               <button
@@ -338,6 +392,20 @@ export default function TripApp() {
                       onChange={(e) => setForm({ ...form, with_who: e.target.value })}
                     />
                   </label>
+                </div>
+                <div className="rtn-mng-field">
+                  <span className="rtn-mng-label">종류</span>
+                  <div className="rtn-choices">
+                    {["장거리", "단거리"].map((c) => (
+                      <button
+                        key={c}
+                        className={`rtn-choice${form.category === c ? " on" : ""}`}
+                        onClick={() => setForm({ ...form, category: c })}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="rtn-q-answer-btns">
                   <button className="rtn-q-cancel" onClick={() => setAdding(false)}>

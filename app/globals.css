@@ -1158,3 +1158,18 @@ textarea {
 .rtn-trip-item .rtn-box.on { background: var(--s-green-fg); border-color: var(--s-green-fg); }
 .rtn-trip-dot { flex: none; width: 22px; text-align: center; color: var(--ink-3); }
 .rtn-trip-text { flex: 1; min-width: 0; }
+
+/* ───── /trip 분류·그룹·세부 ───── */
+.rtn-trip-catgroup { margin-bottom: 18px; }
+.rtn-trip-cathead { font-size: 14px; font-weight: 800; margin: 4px 2px 10px; color: var(--ink); }
+.rtn-trip-group { margin-bottom: 14px; }
+.rtn-trip-grouptitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 2px 2px 8px;
+}
+.rtn-trip-textwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rtn-trip-note { font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+.rtn-trip-item { align-items: flex-start; }
+.rtn-trip-item .rtn-box, .rtn-trip-item .rtn-trip-dot { margin-top: 1px; }
