@@ -1244,3 +1244,19 @@ textarea {
   font-family: inherit;
   margin-top: 2px;
 }
+
+/* ───── /trip 하고 싶은거 (wish) ───── */
+.rtn-wish-item { align-items: center; }
+.rtn-wish-author {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--s-gray-bg);
+  color: var(--s-gray-fg);
+}
+.rtn-wish-author[data-who="다예"] { background: #e4ecff; color: #2b54c4; }
+.rtn-wish-author[data-who="은아"] { background: #e2f3e4; color: #2c7a3f; }
+.rtn-wish-authorpick { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; flex-wrap: wrap; }
+.rtn-wish-authorlabel { font-size: 12.5px; color: var(--ink-2); margin-right: 2px; }

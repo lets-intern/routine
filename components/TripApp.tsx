@@ -40,6 +40,7 @@ export default function TripApp() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [noteEdit, setNoteEdit] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [wishAuthor, setWishAuthor] = useState("다예");
   const noteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const showToast = (m: string) => {
@@ -103,7 +104,7 @@ export default function TripApp() {
     await supabase!.from("trips").update({ status }).eq("id", id);
   };
 
-  const addItem = async (tripId: string, kind: TripItemKind) => {
+  const addItem = async (tripId: string, kind: TripItemKind, author = "") => {
     const key = tripId + ":" + kind;
     const text = (drafts[key] || "").trim();
     if (!text) return;
@@ -114,6 +115,7 @@ export default function TripApp() {
       grp: "",
       text,
       note: "",
+      author,
       done: false,
       sort:
         1000 + items.filter((i) => i.trip_id === tripId && i.kind === kind).length,
@@ -245,6 +247,71 @@ export default function TripApp() {
                 ))}
               </div>
             </section>
+
+            {(() => {
+              const wishes = items.filter(
+                (i) => i.trip_id === trip.id && i.kind === "wish"
+              );
+              const key = trip.id + ":wish";
+              const addWish = () => addItem(trip.id, "wish", wishAuthor);
+              return (
+                <section className="rtn-card rtn-section rtn-wish">
+                  <h2 className="rtn-section-title">
+                    <span>💭</span>하고 싶은거 맘껏 써두기
+                  </h2>
+                  {wishes.length === 0 && (
+                    <p className="rtn-trip-empty">
+                      이 여행에서 하고 싶은 걸 자유롭게 적어보세요!
+                    </p>
+                  )}
+                  <ul className="rtn-trip-items">
+                    {wishes.map((w) => (
+                      <li key={w.id} className="rtn-trip-item rtn-wish-item">
+                        <span
+                          className="rtn-wish-author"
+                          data-who={w.author || "?"}
+                        >
+                          {w.author || "?"}
+                        </span>
+                        <span className="rtn-trip-textwrap">
+                          <span className="rtn-trip-text">{w.text}</span>
+                        </span>
+                        <button
+                          className="rtn-mng-del"
+                          onClick={() => removeItem(w.id)}
+                          aria-label="삭제"
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="rtn-wish-authorpick">
+                    <span className="rtn-wish-authorlabel">누가 쓰나요?</span>
+                    {["다예", "은아"].map((a) => (
+                      <button
+                        key={a}
+                        className={`rtn-choice${wishAuthor === a ? " on" : ""}`}
+                        onClick={() => setWishAuthor(a)}
+                      >
+                        {a}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rtn-todo-add">
+                    <input
+                      value={drafts[key] || ""}
+                      placeholder="하고 싶은 거 적기"
+                      onChange={(e) =>
+                        setDrafts((d) => ({ ...d, [key]: e.target.value }))
+                      }
+                      onKeyDown={(e) => e.key === "Enter" && addWish()}
+                    />
+                    <button onClick={addWish}>추가</button>
+                  </div>
+                </section>
+              );
+            })()}
 
             {SECTIONS.map((sec) => {
               const list = items.filter(

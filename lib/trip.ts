@@ -12,7 +12,7 @@ export type Trip = {
   sort: number;
 };
 
-export type TripItemKind = "plan" | "todo" | "memory";
+export type TripItemKind = "wish" | "plan" | "todo" | "memory";
 
 export type TripItem = {
   id: string;
@@ -21,6 +21,7 @@ export type TripItem = {
   grp: string; // 섹션/단계 묶음
   text: string;
   note: string; // 세부 메모
+  author: string; // wish 작성자 (다예/은아)
   done: boolean;
   sort: number;
 };
