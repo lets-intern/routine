@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { uid } from "@/lib/utils";
 import {
@@ -33,6 +33,9 @@ export default function TripApp() {
     category: "장거리",
   });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [noteEdit, setNoteEdit] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const noteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const showToast = (m: string) => {
     setToast(m);
@@ -131,6 +134,18 @@ export default function TripApp() {
   const removeItem = async (id: string) => {
     setItems((p) => p.filter((i) => i.id !== id));
     await supabase!.from("trip_items").delete().eq("id", id);
+  };
+  const updateNote = (id: string, note: string) => {
+    setItems((p) => p.map((i) => (i.id === id ? { ...i, note } : i)));
+    if (!supabase) return;
+    if (noteTimers.current[id]) clearTimeout(noteTimers.current[id]);
+    noteTimers.current[id] = setTimeout(() => {
+      supabase
+        .from("trip_items")
+        .update({ note })
+        .eq("id", id)
+        .then(({ error }) => error && showToast("저장 실패: " + error.message));
+    }, 600);
   };
 
   const trip = trips.find((t) => t.id === sel) || null;
@@ -275,15 +290,53 @@ export default function TripApp() {
                               )}
                               <span className="rtn-trip-textwrap">
                                 <span className="rtn-trip-text">{i.text}</span>
-                                {i.note && <span className="rtn-trip-note">{i.note}</span>}
+                                {i.kind !== "todo" && i.note && (
+                                  <span className="rtn-trip-note">{i.note}</span>
+                                )}
+                                {i.kind === "todo" &&
+                                  (noteEdit === i.id ? (
+                                    <textarea
+                                      className="rtn-trip-noteedit"
+                                      autoFocus
+                                      value={noteDraft}
+                                      placeholder="메모를 적어보세요"
+                                      onChange={(e) => {
+                                        setNoteDraft(e.target.value);
+                                        updateNote(i.id, e.target.value);
+                                      }}
+                                      onBlur={() => setNoteEdit(null)}
+                                    />
+                                  ) : i.note ? (
+                                    <button
+                                      className="rtn-trip-note rtn-trip-note-btn"
+                                      onClick={() => {
+                                        setNoteEdit(i.id);
+                                        setNoteDraft(i.note);
+                                      }}
+                                    >
+                                      {i.note}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      className="rtn-trip-noteadd"
+                                      onClick={() => {
+                                        setNoteEdit(i.id);
+                                        setNoteDraft("");
+                                      }}
+                                    >
+                                      ＋ 메모
+                                    </button>
+                                  ))}
                               </span>
-                              <button
-                                className="rtn-mng-del"
-                                onClick={() => removeItem(i.id)}
-                                aria-label="삭제"
-                              >
-                                ✕
-                              </button>
+                              {i.kind !== "plan" && (
+                                <button
+                                  className="rtn-mng-del"
+                                  onClick={() => removeItem(i.id)}
+                                  aria-label="삭제"
+                                >
+                                  ✕
+                                </button>
+                              )}
                             </li>
                           ))}
                         </ul>
