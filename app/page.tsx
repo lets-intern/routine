@@ -24,6 +24,9 @@ export default function Page() {
             <em>재활 · 건강 기록</em>
           </Link>
         </div>
+        <Link href="/trip" className="rtn-chooser-trip">
+          ✈️ 은아의 여행 계획
+        </Link>
       </div>
     </div>
   );

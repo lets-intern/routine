@@ -1083,3 +1083,78 @@ textarea {
 }
 .rtn-period.on { background: #fde6ee; border-color: #f6c9da; color: #c0396b; }
 .rtn-period.on .rtn-box { background: #d94f82; border-color: #d94f82; }
+
+/* ───── 시작화면 여행 링크 ───── */
+.rtn-chooser-trip {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 10px 18px;
+}
+.rtn-chooser-trip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ───── /trip 여행 ───── */
+.rtn-trip-lead { font-size: 13.5px; color: var(--ink-2); margin: 2px 2px 14px; }
+.rtn-trip-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: 0.14s;
+}
+.rtn-trip-card:hover { border-color: var(--accent); }
+.rtn-trip-card-emoji { font-size: 30px; flex: none; }
+.rtn-trip-card-body { flex: 1; min-width: 0; }
+.rtn-trip-card-top { display: flex; align-items: center; gap: 8px; }
+.rtn-trip-card-top b { font-size: 15.5px; }
+.rtn-trip-status {
+  flex: none;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.rtn-trip-card-body p { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
+.rtn-trip-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+
+.rtn-trip-addbtn {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 15px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.rtn-trip-addbtn:hover { border-color: var(--accent); color: var(--accent); }
+.rtn-trip-form-row { display: flex; gap: 10px; }
+
+.rtn-trip-head .rtn-trip-sub { font-size: 14px; color: var(--ink); margin: 0 0 8px; line-height: 1.5; }
+.rtn-trip-empty { font-size: 13px; color: var(--ink-3); margin: 0 0 10px; }
+.rtn-trip-items { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rtn-trip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 14.5px;
+}
+.rtn-trip-item.done { background: var(--s-green-bg); border-color: var(--s-green-bg); }
+.rtn-trip-item.done .rtn-trip-text { text-decoration: line-through; color: var(--s-green-fg); }
+.rtn-trip-item .rtn-box.on { background: var(--s-green-fg); border-color: var(--s-green-fg); }
+.rtn-trip-dot { flex: none; width: 22px; text-align: center; color: var(--ink-3); }
+.rtn-trip-text { flex: 1; min-width: 0; }
