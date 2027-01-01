@@ -478,15 +478,17 @@ export default function TripApp() {
                       </div>
                     ));
                   })()}
-                  <div className="rtn-todo-add">
-                    <input
-                      value={drafts[key] || ""}
-                      placeholder={sec.ph}
-                      onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
-                      onKeyDown={(e) => e.key === "Enter" && addItem(trip.id, sec.kind)}
-                    />
-                    <button onClick={() => addItem(trip.id, sec.kind)}>추가</button>
-                  </div>
+                  {sec.kind !== "plan" && (
+                    <div className="rtn-todo-add">
+                      <input
+                        value={drafts[key] || ""}
+                        placeholder={sec.ph}
+                        onChange={(e) => setDrafts((d) => ({ ...d, [key]: e.target.value }))}
+                        onKeyDown={(e) => e.key === "Enter" && addItem(trip.id, sec.kind)}
+                      />
+                      <button onClick={() => addItem(trip.id, sec.kind)}>추가</button>
+                    </div>
+                  )}
                 </section>
               );
             })}
