@@ -168,6 +168,19 @@ export default function TripApp() {
         .then(({ error }) => error && showToast("저장 실패: " + error.message));
     }, 600);
   };
+  const saveDayTodo = (id: string) => {
+    if (dayTimers.current[id]) clearTimeout(dayTimers.current[id]);
+    setItems((p) => p.map((i) => (i.id === id ? { ...i, day_todo: dayDraft } : i)));
+    setDayEdit(null);
+    if (!supabase) return;
+    supabase
+      .from("trip_items")
+      .update({ day_todo: dayDraft })
+      .eq("id", id)
+      .then(({ error }) =>
+        error ? showToast("저장 실패: " + error.message) : showToast("저장됨 ✓")
+      );
+  };
 
   const trip = trips.find((t) => t.id === sel) || null;
 
@@ -396,17 +409,25 @@ export default function TripApp() {
                                 )}
                                 {i.kind === "plan" &&
                                   (dayEdit === i.id ? (
-                                    <textarea
-                                      className="rtn-trip-daytodoedit"
-                                      autoFocus
-                                      value={dayDraft}
-                                      placeholder="이 날 할 일을 적어보세요"
-                                      onChange={(e) => {
-                                        setDayDraft(e.target.value);
-                                        updateDayTodo(i.id, e.target.value);
-                                      }}
-                                      onBlur={() => setDayEdit(null)}
-                                    />
+                                    <div className="rtn-trip-daytodorow">
+                                      <textarea
+                                        className="rtn-trip-daytodoedit"
+                                        autoFocus
+                                        value={dayDraft}
+                                        placeholder="이 날 할 일을 적어보세요"
+                                        onChange={(e) => {
+                                          setDayDraft(e.target.value);
+                                          updateDayTodo(i.id, e.target.value);
+                                        }}
+                                      />
+                                      <button
+                                        className="rtn-trip-daytodosave"
+                                        onClick={() => saveDayTodo(i.id)}
+                                        aria-label="저장"
+                                      >
+                                        ✓
+                                      </button>
+                                    </div>
                                   ) : i.day_todo ? (
                                     <button
                                       className="rtn-trip-daytodo"

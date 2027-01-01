@@ -1287,6 +1287,25 @@ textarea {
   font-family: inherit;
   margin-top: 2px;
 }
+.rtn-trip-daytodorow {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 2px;
+}
+.rtn-trip-daytodorow .rtn-trip-daytodoedit { flex: 1; margin-top: 0; }
+.rtn-trip-daytodosave {
+  flex: none;
+  width: 40px;
+  border: none;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rtn-trip-daytodosave:hover { filter: brightness(1.05); }
 
 /* ───── /trip 하고 싶은거 (wish) ───── */
 .rtn-wish-item { align-items: center; }
