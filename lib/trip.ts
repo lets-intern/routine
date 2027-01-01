@@ -22,6 +22,7 @@ export type TripItem = {
   text: string;
   note: string; // 세부 메모
   author: string; // wish 작성자 (다예/은아)
+  day_todo: string; // 상세 일정(날짜)별 그날 할일
   done: boolean;
   sort: number;
 };

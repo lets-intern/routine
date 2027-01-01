@@ -1245,6 +1245,49 @@ textarea {
   margin-top: 2px;
 }
 
+/* ───── /trip 상세일정 날짜별 그날 할일 ───── */
+.rtn-trip-daybtn {
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  font-family: inherit;
+  line-height: inherit;
+}
+.rtn-trip-daybtn:hover { color: var(--accent); }
+.rtn-trip-daytodo {
+  align-self: flex-start;
+  text-align: left;
+  border: none;
+  border-left: 2px solid var(--accent-soft);
+  background: none;
+  padding: 1px 0 1px 8px;
+  margin-top: 1px;
+  cursor: text;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  font-family: inherit;
+}
+.rtn-trip-daytodoedit {
+  width: 100%;
+  min-height: 42px;
+  resize: vertical;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--surface);
+  font-family: inherit;
+  margin-top: 2px;
+}
+
 /* ───── /trip 하고 싶은거 (wish) ───── */
 .rtn-wish-item { align-items: center; }
 .rtn-wish-author {

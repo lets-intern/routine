@@ -40,8 +40,11 @@ export default function TripApp() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [noteEdit, setNoteEdit] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [dayEdit, setDayEdit] = useState<string | null>(null);
+  const [dayDraft, setDayDraft] = useState("");
   const [wishAuthor, setWishAuthor] = useState("다예");
   const noteTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const dayTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const showToast = (m: string) => {
     setToast(m);
@@ -116,6 +119,7 @@ export default function TripApp() {
       text,
       note: "",
       author,
+      day_todo: "",
       done: false,
       sort:
         1000 + items.filter((i) => i.trip_id === tripId && i.kind === kind).length,
@@ -148,6 +152,18 @@ export default function TripApp() {
       supabase
         .from("trip_items")
         .update({ note })
+        .eq("id", id)
+        .then(({ error }) => error && showToast("저장 실패: " + error.message));
+    }, 600);
+  };
+  const updateDayTodo = (id: string, day_todo: string) => {
+    setItems((p) => p.map((i) => (i.id === id ? { ...i, day_todo } : i)));
+    if (!supabase) return;
+    if (dayTimers.current[id]) clearTimeout(dayTimers.current[id]);
+    dayTimers.current[id] = setTimeout(() => {
+      supabase
+        .from("trip_items")
+        .update({ day_todo })
         .eq("id", id)
         .then(({ error }) => error && showToast("저장 실패: " + error.message));
     }, 600);
@@ -359,10 +375,59 @@ export default function TripApp() {
                                 </span>
                               )}
                               <span className="rtn-trip-textwrap">
-                                <span className="rtn-trip-text">{i.text}</span>
+                                {i.kind === "plan" ? (
+                                  <button
+                                    className="rtn-trip-text rtn-trip-daybtn"
+                                    onClick={() => {
+                                      if (dayEdit === i.id) setDayEdit(null);
+                                      else {
+                                        setDayEdit(i.id);
+                                        setDayDraft(i.day_todo || "");
+                                      }
+                                    }}
+                                  >
+                                    {i.text}
+                                  </button>
+                                ) : (
+                                  <span className="rtn-trip-text">{i.text}</span>
+                                )}
                                 {i.kind !== "todo" && i.note && (
                                   <span className="rtn-trip-note">{i.note}</span>
                                 )}
+                                {i.kind === "plan" &&
+                                  (dayEdit === i.id ? (
+                                    <textarea
+                                      className="rtn-trip-daytodoedit"
+                                      autoFocus
+                                      value={dayDraft}
+                                      placeholder="이 날 할 일을 적어보세요"
+                                      onChange={(e) => {
+                                        setDayDraft(e.target.value);
+                                        updateDayTodo(i.id, e.target.value);
+                                      }}
+                                      onBlur={() => setDayEdit(null)}
+                                    />
+                                  ) : i.day_todo ? (
+                                    <button
+                                      className="rtn-trip-daytodo"
+                                      onClick={() => {
+                                        setDayEdit(i.id);
+                                        setDayDraft(i.day_todo || "");
+                                      }}
+                                    >
+                                      {i.day_todo}
+                                    </button>
+                                  ) : (
+                                    <button
+                                      className="rtn-trip-noteadd"
+                                      onClick={() => {
+                                        setDayEdit(i.id);
+                                        setDayDraft("");
+                                      }}
+                                    >
+                                      ＋ 그날 할일
+                                    </button>
+                                  ))}
                                 {i.kind === "todo" &&
                                   (noteEdit === i.id ? (
                                     <textarea
